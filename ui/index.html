@@ -1,0 +1,187 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <title>PDF Studio Pro</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-slate-50 text-slate-800 font-sans">
+  <!-- Header -->
+  <header class="bg-white border-b border-slate-200 px-6 py-3 flex items-center justify-between">
+    <div class="flex items-center gap-3">
+      <div class="w-10 h-10 rounded-xl bg-indigo-600 text-white flex items-center justify-center font-bold text-lg">P</div>
+      <div>
+        <div class="flex items-center gap-2">
+          <h1 class="font-bold text-slate-900">PDF Studio Pro</h1>
+          <span class="text-xs bg-indigo-50 text-indigo-700 px-2 py-0.5 rounded-full font-medium">v1.0</span>
+        </div>
+        <p class="text-xs text-slate-500">Pengelompok Sub-Folder, Pemisah PNS/PPPK & Kompresor PDF</p>
+      </div>
+    </div>
+    <div class="flex items-center gap-3">
+      <button onclick="pickOutput()" class="text-xs bg-slate-100 hover:bg-slate-200 px-3 py-2 rounded-lg text-slate-700 border border-slate-200">
+        Output: <span id="outPath">Desktop</span>
+      </button>
+    </div>
+  </header>
+
+  <main class="max-w-7xl mx-auto p-6 space-y-5">
+    <!-- Drop / Pick Area -->
+    <div class="bg-white border-2 border-dashed border-slate-300 rounded-2xl p-8 text-center">
+      <h2 class="text-lg font-bold text-slate-800">Pilih Satu Folder Penuh / File PDF</h2>
+      <p class="text-sm text-slate-500 mt-1">
+        File &gt; <b>1,80 MB</b> dikompresi otomatis, file &le; <b>1,80 MB</b> disalin ke folder jenis dokumennya.
+      </p>
+      <div class="flex flex-wrap items-center justify-center gap-3 mt-5">
+        <button onclick="pickFolder()" class="bg-indigo-600 hover:bg-indigo-700 text-white px-5 py-2.5 rounded-xl font-medium text-sm shadow-sm">
+          Pilih Folder PC (Cepat)
+        </button>
+        <button onclick="startProcess()" id="btnProcess" disabled class="bg-emerald-600 disabled:bg-slate-300 hover:bg-emerald-700 text-white px-5 py-2.5 rounded-xl font-medium text-sm shadow-sm">
+          Mulai Proses & Kompres
+        </button>
+      </div>
+
+      <!-- Opsi Tambahan -->
+      <div class="flex flex-wrap items-center justify-center gap-6 mt-5 text-sm text-slate-600">
+        <label class="flex items-center gap-2 cursor-pointer">
+          <input type="checkbox" id="chkAsn" checked class="w-4 h-4 accent-indigo-600">
+          Pisahkan <b>PNS & PPPK</b> (digit ke 13-14 NIP = 21)
+        </label>
+        <label class="flex items-center gap-2">
+          Bagi per Batch:
+          <select id="selBatch" class="border border-slate-300 rounded-lg px-2 py-1 text-sm">
+            <option value="0">Tanpa Batch</option>
+            <option value="1000">1.000 file / folder</option>
+            <option value="1500">1.500 file / folder</option>
+          </select>
+        </label>
+      </div>
+    </div>
+
+    <!-- Stats Cards -->
+    <div class="grid grid-cols-1 md:grid-cols-4 gap-4">
+      <div class="bg-white p-4 rounded-xl border border-slate-200">
+        <p class="text-xs text-slate-500">Total File PDF</p>
+        <p id="statTotal" class="text-2xl font-bold mt-1">0</p>
+      </div>
+      <div class="bg-white p-4 rounded-xl border border-slate-200">
+        <p class="text-xs text-slate-500">PNS / PPPK</p>
+        <p id="statAsn" class="text-2xl font-bold mt-1">0 / 0</p>
+      </div>
+      <div class="bg-white p-4 rounded-xl border border-slate-200">
+        <p class="text-xs text-slate-500">Filter Kompresi (&gt; 1,80 MB)</p>
+        <p id="statCompress" class="text-2xl font-bold mt-1 text-indigo-600">0 <span class="text-sm font-normal text-slate-400">/ 0 lewati</span></p>
+      </div>
+      <div class="bg-white p-4 rounded-xl border border-slate-200">
+        <p class="text-xs text-slate-500">Total Ukuran Awal</p>
+        <p id="statSize" class="text-2xl font-bold mt-1">0 MB</p>
+      </div>
+    </div>
+
+    <!-- Search & Table -->
+    <div class="bg-white rounded-xl border border-slate-200 overflow-hidden">
+      <div class="p-4 border-b border-slate-200 flex items-center justify-between gap-4">
+        <input type="text" id="searchInput" oninput="renderTable()" placeholder="Cari nama file, kategori, atau PNS/PPPK..." class="w-80 border border-slate-300 rounded-lg px-3 py-1.5 text-sm">
+        <span id="statusBanner" class="text-xs font-medium text-slate-500">Siap memindai folder</span>
+      </div>
+      <div class="overflow-x-auto max-h-80">
+        <table class="w-full text-left text-sm">
+          <thead class="bg-slate-50 text-slate-600 sticky top-0">
+            <tr>
+              <th class="px-4 py-2.5">Nama File</th>
+              <th class="px-4 py-2.5">ASN</th>
+              <th class="px-4 py-2.5">Folder Jenis</th>
+              <th class="px-4 py-2.5">Ukuran</th>
+              <th class="px-4 py-2.5">Aksi</th>
+              <th class="px-4 py-2.5">Status</th>
+            </tr>
+          </thead>
+          <tbody id="fileTable" class="divide-y divide-slate-100">
+            <tr><td colspan="6" class="text-center py-10 text-slate-400">Belum ada file PDF dimuat</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </main>
+
+  <script>
+    let allFiles = [];
+
+    window.addEventListener('pywebviewready', async () => {
+      const out = await pywebview.api.get_default_output();
+      document.getElementById('outPath').innerText = out;
+    });
+
+    async function pickOutput() {
+      const out = await pywebview.api.choose_output_folder();
+      document.getElementById('outPath').innerText = out;
+    }
+
+    async function pickFolder() {
+      const res = await pywebview.api.choose_folder();
+      allFiles = res.files || [];
+      document.getElementById('btnProcess').disabled = allFiles.length === 0;
+      updateStats();
+      renderTable();
+    }
+
+    function updateStats() {
+      const total = allFiles.length;
+      const pns = allFiles.filter(f => f.asn === 'PNS').length;
+      const pppk = allFiles.filter(f => f.asn === 'PPPK').length;
+      const toCompress = allFiles.filter(f => f.action === 'Kompres').length;
+      const skipped = total - toCompress;
+      const totalMb = allFiles.reduce((acc, f) => acc + f.size_mb, 0).toFixed(2);
+
+      document.getElementById('statTotal').innerText = total;
+      document.getElementById('statAsn').innerText = `${pns} / ${pppk}`;
+      document.getElementById('statCompress').innerHTML = `${toCompress} <span class="text-sm font-normal text-slate-400">/ ${skipped} lewati</span>`;
+      document.getElementById('statSize').innerText = `${totalMb} MB`;
+    }
+
+    function renderTable() {
+      const q = document.getElementById('searchInput').value.toLowerCase();
+      const filtered = allFiles.filter(f =>
+        f.name.toLowerCase().includes(q) ||
+        f.category.toLowerCase().includes(q) ||
+        f.asn.toLowerCase().includes(q)
+      );
+      const tbody = document.getElementById('fileTable');
+      if (filtered.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="6" class="text-center py-8 text-slate-400">Tidak ada file cocok</td></tr>';
+        return;
+      }
+      tbody.innerHTML = filtered.map(f => `
+        <tr class="hover:bg-slate-50">
+          <td class="px-4 py-2 font-medium text-slate-800">${f.name}</td>
+          <td class="px-4 py-2"><span class="px-2 py-0.5 rounded-full text-xs ${f.asn === 'PPPK' ? 'bg-amber-100 text-amber-800' : 'bg-blue-100 text-blue-800'}">${f.asn}</span></td>
+          <td class="px-4 py-2 text-slate-600">${f.category}</td>
+          <td class="px-4 py-2">${f.size_mb} MB</td>
+          <td class="px-4 py-2 text-xs font-medium ${f.action === 'Kompres' ? 'text-indigo-600' : 'text-slate-500'}">${f.action}</td>
+          <td class="px-4 py-2 text-xs">${f.status}</td>
+        </tr>
+      `).join('');
+    }
+
+    async function startProcess() {
+      document.getElementById('btnProcess').disabled = true;
+      document.getElementById('statusBanner').innerText = 'Sedang memproses & mengompres file...';
+      const options = {
+        split_asn: document.getElementById('chkAsn').checked,
+        batch_size: parseInt(document.getElementById('selBatch').value, 10)
+      };
+      const res = await pywebview.api.process_files(allFiles, options);
+      const map = new Map(res.results.map(r => [r.path, r]));
+      allFiles.forEach(f => {
+        if (map.has(f.path)) {
+          f.status = map.get(f.path).status;
+          f.size_mb = map.get(f.path).final_mb;
+        }
+      });
+      renderTable();
+      document.getElementById('statusBanner').innerText = `Selesai! Hasil tersimpan di ${res.output_dir}`;
+      document.getElementById('btnProcess').disabled = false;
+    }
+  </script>
+</body>
+</html>
